@@ -621,3 +621,149 @@ cond
         (atom))
       (list_string))))
 
+================================================================================
+case / literal patterns
+================================================================================
+
+(case planet
+  ('mercury 0.2408467)
+  (#\G #\C)
+  (0 (+ acc x))
+  ('() 'empty)
+  (`#(ok ,value) value)
+  (_ 'other))
+
+--------------------------------------------------------------------------------
+
+(source
+  (case
+    (symbol)
+    (pattern_clause
+      (pattern
+        (atom))
+      (body
+        (float)))
+    (pattern_clause
+      (pattern
+        (character))
+      (body
+        (character)))
+    (pattern_clause
+      (pattern
+        (integer))
+      (body
+        (list
+          (symbol)
+          (symbol)
+          (symbol))))
+    (pattern_clause
+      (pattern
+        (quoted_list))
+      (body
+        (atom)))
+    (pattern_clause
+      (pattern
+        (quasiquote
+          (tuple
+            (symbol)
+            (unquote
+              (symbol)))))
+      (body
+        (symbol)))
+    (pattern_clause
+      (anything)
+      (body
+        (atom)))))
+
+================================================================================
+case / variable patterns with guards
+================================================================================
+
+(case n
+  (x (when (== 0 (rem x 2))) (div x 2))
+  (x (+ 1 (* 3 x))))
+
+--------------------------------------------------------------------------------
+
+(source
+  (case
+    (symbol)
+    (pattern_clause
+      (pattern
+        (symbol))
+      (guard
+        (list
+          (symbol)
+          (integer)
+          (list
+            (symbol)
+            (symbol)
+            (integer))))
+      (body
+        (list
+          (symbol)
+          (symbol)
+          (integer))))
+    (pattern_clause
+      (pattern
+        (symbol))
+      (body
+        (list
+          (symbol)
+          (integer)
+          (list
+            (symbol)
+            (integer)
+            (symbol)))))))
+
+================================================================================
+defun / underscore parameter
+================================================================================
+
+(defun init (_)
+  `#(ok ,(new 0 0 'north)))
+
+--------------------------------------------------------------------------------
+
+(source
+  (defun
+    (symbol)
+    (parameters
+      (binding
+        (symbol)))
+    (body
+      (quasiquote
+        (tuple
+          (symbol)
+          (unquote
+            (list
+              (symbol)
+              (integer)
+              (integer)
+              (atom))))))))
+
+================================================================================
+Message sends
+================================================================================
+
+(defun write (pid item) (! pid `#(write ,item)))
+
+--------------------------------------------------------------------------------
+
+(source
+  (defun
+    (symbol)
+    (parameters
+      (binding
+        (symbol))
+      (binding
+        (symbol)))
+    (body
+      (list
+        (symbol)
+        (symbol)
+        (quasiquote
+          (tuple
+            (symbol)
+            (unquote
+              (symbol))))))))

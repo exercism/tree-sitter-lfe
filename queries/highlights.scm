@@ -52,3 +52,10 @@
 
 ; Delimiters
 ["(" ")" "[" "]"] @punctuation.bracket
+
+; Quoting
+["'" "`" "," ",@" "#'"] @punctuation.special
+
+; Function references
+(function_reference module: (symbol) @module)
+(function_reference name: (symbol) @function)

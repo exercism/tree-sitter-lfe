@@ -435,3 +435,97 @@ comment
   (comment)
   (comment))
 
+================================================================================
+Characters / quotes, backslashes and digits
+================================================================================
+
+#\"
+#\\
+#\'
+#\0
+
+--------------------------------------------------------------------------------
+
+(source
+  (character)
+  (character)
+  (character)
+  (character))
+
+================================================================================
+Quoted forms
+================================================================================
+
+'#(ok 1)
+'"text"
+'1
+
+--------------------------------------------------------------------------------
+
+(source
+  (quoted_form
+    (tuple
+      (symbol)
+      (integer)))
+  (quoted_form
+    (list_string))
+  (quoted_form
+    (integer)))
+
+================================================================================
+Quasiquote and unquote
+================================================================================
+
+`#(,word-lowered ,word-sorted)
+`(or ,@(lists:map f list))
+`("One for " ,(if (string:is_empty name) "you" name) ", one for me.")
+
+--------------------------------------------------------------------------------
+
+(source
+  (quasiquote
+    (tuple
+      (unquote
+        (symbol))
+      (unquote
+        (symbol))))
+  (quasiquote
+    (list
+      (symbol)
+      (unquote_splicing
+        (list
+          (symbol)
+          (symbol)
+          (symbol)))))
+  (quasiquote
+    (list
+      (list_string)
+      (unquote
+        (if
+          (predicate
+            (list
+              (symbol)
+              (symbol)))
+          (true_expr
+            (list_string))
+          (false_expr
+            (symbol))))
+      (list_string))))
+
+================================================================================
+Function references
+================================================================================
+
+#'cipher/1
+#'string:is_empty/1
+
+--------------------------------------------------------------------------------
+
+(source
+  (function_reference
+    (symbol)
+    (integer))
+  (function_reference
+    (symbol)
+    (symbol)
+    (integer)))

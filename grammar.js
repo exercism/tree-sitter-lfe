@@ -6,6 +6,8 @@ module.exports = grammar({
 
   word: ($) => $.symbol,
 
+  conflicts: ($) => [[$.binding, $.pattern_clause]],
+
   extras: ($) => [$._whitespace, $.comment],
 
   rules: {
@@ -28,6 +30,11 @@ module.exports = grammar({
         $.atom,
         $.list,
         $.quoted_list,
+        $.quoted_form,
+        $.quasiquote,
+        $.unquote,
+        $.unquote_splicing,
+        $.function_reference,
         $.tuple,
         $.map,
         $.lambda,
@@ -99,7 +106,7 @@ module.exports = grammar({
     },
 
     character: (_) =>
-      token(choice(seq("#\\", /[^"\\]/), seq("#\\x", /[0-9a-fA-F]+/, ";"))),
+      token(choice(seq("#\\", /./), seq("#\\x", /[0-9a-fA-F]+/, ";"))),
 
     _open: (_) => choice("(", "["),
 
@@ -192,7 +199,7 @@ module.exports = grammar({
 
     symbol: () => {
       const symbolTail = /[^\s\n\v\f\r(){}\[\]";]*/;
-      const symbolHead = /[^\s\n\v\f\r(){}\[\]";|',#]/;
+      const symbolHead = /[^\s\n\v\f\r(){}\[\]";|',#`]/;
       return token(seq(symbolHead, symbolTail));
     },
 
@@ -203,13 +210,51 @@ module.exports = grammar({
 
     quoted_list: ($) => seq("'", alias($.list, "list")),
 
+    quoted_form: ($) =>
+      seq(
+        "'",
+        choice(
+          $.integer,
+          $.float,
+          $.character,
+          $.list_string,
+          $.binary,
+          $.atom,
+          $.quoted_list,
+          $.tuple,
+          $.map
+        )
+      ),
+
+    quasiquote: ($) => seq("`", $._form),
+
+    unquote: ($) => seq(",", $._form),
+
+    unquote_splicing: ($) => seq(",@", $._form),
+
+    function_reference: ($) => {
+      const name = /[^\s\n\v\f\r(){}\[\]";|',#`:\/]+/;
+      return seq(
+        "#'",
+        optional(
+          seq(
+            field("module", alias(token.immediate(name), $.symbol)),
+            token.immediate(":")
+          )
+        ),
+        field("name", alias(token.immediate(name), $.symbol)),
+        token.immediate("/"),
+        field("arity", alias(token.immediate(UINT), $.integer))
+      );
+    },
+
     tuple: ($) => seq("#(", repeat($._form), ")"),
 
     map_pair: ($) => seq(field("key", $.symbol), field("value", $._form)),
 
     map: ($) => seq("#M(", repeat($.map_pair), ")"),
 
-    binding: ($) => $.symbol,
+    binding: ($) => choice($.symbol, alias("_", $.symbol)),
 
     binding_clause: ($) => seq($._open, $.binding, $._form, $._close),
 
@@ -228,7 +273,29 @@ module.exports = grammar({
           $.body,
           $._close
         ),
+        seq(
+          $._open,
+          alias($._literal_pattern, $.pattern),
+          optional($.guard),
+          $.body,
+          $._close
+        ),
         seq($._open, alias("_", $.anything), $.body, $._close)
+      ),
+
+    _literal_pattern: ($) =>
+      choice(
+        $.integer,
+        $.float,
+        $.character,
+        $.list_string,
+        $.binary,
+        $.atom,
+        $.quoted_list,
+        $.quoted_form,
+        $.quasiquote,
+        $.tuple,
+        $.map
       ),
 
     lambda: ($) => seq($._open, "lambda", $.parameters, $.body, $._close),
@@ -358,7 +425,29 @@ module.exports = grammar({
       ),
 
     case: ($) =>
-      seq($._open, "case", $._form, repeat1($.pattern_clause), $._close),
+      seq(
+        $._open,
+        "case",
+        $._form,
+        repeat1(
+          choice(
+            $.pattern_clause,
+            alias($._symbol_pattern_clause, $.pattern_clause)
+          )
+        ),
+        $._close
+      ),
+
+    _symbol_pattern: ($) => $.symbol,
+
+    _symbol_pattern_clause: ($) =>
+      seq(
+        $._open,
+        alias($._symbol_pattern, $.pattern),
+        optional($.guard),
+        $.body,
+        $._close
+      ),
 
     _cond_clause_pattern: ($) =>
       seq($._open, "?=", $.list, optional($.guard), $._form, $._close),
